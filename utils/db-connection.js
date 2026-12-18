@@ -1,35 +1,27 @@
-
 const mysql = require('mysql2');
 
-const connection = mysql.createConnection({
+const pool = mysql.createPool({
     host: 'localhost',
     user: 'root',
     password: 'root123',
-    database: 'testdb'
+    database: 'testdb',
+    waitForConnections: true,
+    connectionLimit: 10
 });
 
-connection.connect((err) => {
+const creationQuery = `CREATE TABLE IF NOT EXISTS Students (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(255),
+    email VARCHAR(255) UNIQUE,
+    age INT
+)`;
+
+pool.execute(creationQuery, (err) => {
     if (err) {
-        console.log(err);
+        console.log(err.message);
         return;
     }
+    console.log('Students table is ready');
+});
 
-    console.log('connection has been created');
-
-    const creationQuery = `CREATE TABLE IF NOT EXISTS Students (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        name VARCHAR(20),
-        email VARCHAR(20)
-    )`;
-
-    connection.execute(creationQuery, (err) => {
-        if (err) {
-            console.log(err);
-            return;
-        }
-        console.log('Students table is created');
-
-    })
-})
-
-module.exports = connection
+module.exports = pool;
