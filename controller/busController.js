@@ -1,42 +1,43 @@
-const db = require('../utils/busDb');
+const { Op } = require('sequelize');
+const Buses = require('../models/buses');
 
-const addBus = (req, res) => {
-    const { busNumber, totalSeats, availableSeats } = req.body || {};
+const addBus = async (req, res) => {
+    try {
+        const { busNumber, totalSeats, availableSeats } = req.body || {};
 
-    if (!busNumber || totalSeats === undefined || availableSeats === undefined) {
-        return res.status(400).send('busNumber, totalSeats, and availableSeats are required');
-    }
-
-    const insertQuery = 'INSERT INTO Buses (busNumber, totalSeats, availableSeats) VALUES (?, ?, ?)';
-
-    db.execute(insertQuery, [busNumber, totalSeats, availableSeats], (err, result) => {
-        if (err) {
-            console.log(err.message);
-            return res.status(500).send(err.message);
+        if (!busNumber || totalSeats === undefined || availableSeats === undefined) {
+            return res.status(400).send('busNumber, totalSeats, and availableSeats are required');
         }
+
+        const bus = await Buses.create({ busNumber, totalSeats, availableSeats });
         res.status(201).json({
-            message: `Bus ${busNumber} successfully added`,
-            id: result.insertId
+            message: `Bus ${bus.busNumber} successfully added`,
+            bus
         });
-    });
+    } catch (error) {
+        console.log(error);
+        res.status(500).send('Unable to add bus');
+    }
 };
 
-const getAvailableBuses = (req, res) => {
-    const seats = Number(req.params.seats);
+const getAvailableBuses = async (req, res) => {
+    try {
+        const seats = Number(req.params.seats);
 
-    if (Number.isNaN(seats)) {
-        return res.status(400).send('Seats must be a valid number');
-    }
-
-    const getQuery = 'SELECT * FROM Buses WHERE availableSeats > ?';
-
-    db.execute(getQuery, [seats], (err, results) => {
-        if (err) {
-            console.log(err.message);
-            return res.status(500).send(err.message);
+        if (Number.isNaN(seats)) {
+            return res.status(400).send('Seats must be a valid number');
         }
-        res.status(200).json(results);
-    });
+
+        const buses = await Buses.findAll({
+            where: {
+                availableSeats: { [Op.gt]: seats }
+            }
+        });
+        res.status(200).json(buses);
+    } catch (error) {
+        console.log(error);
+        res.status(500).send('Unable to fetch buses');
+    }
 };
 
 module.exports = {
