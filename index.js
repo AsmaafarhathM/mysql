@@ -4,7 +4,7 @@ const db = require('./utils/db-connection');
 const app = express();
 const studentRouters = require('./routes/studentsRoutes');
 
-const studentModel = require('./modules/students')
+const studentModel = require('./models/students')
 app.use(express.json());
 
 app.get('/', (req, res) => {
@@ -14,11 +14,12 @@ app.get('/', (req, res) => {
 app.use('/students', studentRouters);
 
 db.sync({ force: true }).then(() => {
+    app.listen(3000, () => {
+        console.log('server is running');
+    });
 
 }).catch((err) => {
     console.log(err);
 })
 
-// app.listen(3000, () => {
-//     console.log('server is running');
-// });
+
