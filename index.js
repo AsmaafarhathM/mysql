@@ -1,10 +1,11 @@
-
 const express = require('express');
 const db = require('./utils/db-connection');
 const app = express();
 const studentRouters = require('./routes/studentsRoutes');
 
-const studentModel = require('./models/students')
+// Load all models and their associations
+require('./models');
+
 app.use(express.json());
 
 app.get('/', (req, res) => {
@@ -17,9 +18,6 @@ db.sync({ force: true }).then(() => {
     app.listen(3000, () => {
         console.log('server is running');
     });
-
 }).catch((err) => {
     console.log(err);
-})
-
-
+});

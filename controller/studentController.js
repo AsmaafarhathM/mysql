@@ -1,93 +1,133 @@
-const db = require('../utils/db-connection');
-const Student = require('../models/students');
+const { Students, IdentityCard, Department } = require('../models');
+
+const addDepartment = async (req, res) => {
+    try {
+        const { name } = req.body || {};
+        if (!name) {
+            return res.status(400).send('Department name is required');
+        }
+        const department = await Department.create({ name });
+        res.status(201).json(department);
+    } catch (error) {
+        console.log(error);
+        res.status(500).send('unable to create department.');
+    }
+};
+
+const getDepartments = async (req, res) => {
+    try {
+        const departments = await Department.findAll({ include: Students });
+        res.status(200).json(departments);
+    } catch (error) {
+        console.log(error);
+        res.status(500).send('unable to fetch departments.');
+    }
+};
 
 const addEntries = async (req, res) => {
     try {
-        const { email, name, age } = req.body || {};
-        const student = await Student.create({
-            email: email,
-            name: name,
-            age: age
-        });
-        res.status(201).send(`user with name: ${student.name} is created!`);
-    } catch (error) {
-        console.log(error);
-        res.status(500).send('unable to make an entry.');
-    }
-};
+        const { name, email, cardNo, departmentId } = req.body || {};
+            const student = await Students.create({
+                name,
+                email,
+                departmentId
+            });
 
-const getEntries = (req, res) => {
-    const getAllQuery = 'SELECT * FROM Students';
+            let identityCard = null;
+            if(cardNo) {
+                identityCard = await IdentityCard.create({
+                    cardNo,
+                    StudentId: student.id
+                });
+            }
 
-    db.execute(getAllQuery, (err, results) => {
-        if (err) {
-            console.log(err.message);
-            return res.status(500).send(err.message);
+        res.status(201).json({
+                message: `user with name: ${student.name} is created!`,
+                student,
+                identityCard
+            });
+        } catch (error) {
+            console.log(error);
+            res.status(500).send('unable to make an entry.');
         }
-        res.status(200).json(results);
-    });
-};
+    };
 
-const getEntry = (req, res) => {
-    const { id } = req.params;
-    const getOneQuery = 'SELECT * FROM Students WHERE id = ?';
+        const getEntries = async (req, res) => {
+            try {
+                const students = await Students.findAll({
+                    include: [IdentityCard, Department]
+                });
+                res.status(200).json(students);
+            } catch (error) {
+                console.log(error);
+                res.status(500).send('unable to fetch entries.');
+            }
+        };
 
-    db.execute(getOneQuery, [id], (err, results) => {
-        if (err) {
-            console.log(err.message);
-            return res.status(500).send(err.message);
-        }
-        if (results.length === 0) {
-            return res.status(404).send('Student not found');
-        }
-        res.status(200).json(results[0]);
-    });
-};
+            const getEntry = async (req, res) => {
+                try {
+                    const { id } = req.params;
+                    const student = await Students.findByPk(id, {
+                        include: [IdentityCard, Department]
+                    });
 
-const updateEntry = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const { name, email, age } = req.body || {};
+                            if (!student) {
+                                return res.status(404).send('Student not found');
+                            }
 
-        const student = await Student.findByPk(id);
-        if (!student) {
-            return res.status(404).send('Student not found');
-        }
+                    res.status(200).json(student);
+                } catch (error) {
+                    console.log(error);
+                    res.status(500).send('unable to fetch the entry.');
+                }
+            };
 
-        if (name !== undefined) student.name = name;
-        if (email !== undefined) student.email = email;
-        if (age !== undefined) student.age = age;
-        await student.save();
+            const updateEntry = async (req, res) => {
+                try {
+                    const { id } = req.params;
+                    const { name, email, departmentId } = req.body || {};
 
-        res.status(200).send('Student has been updated');
-    } catch (error) {
-        console.log(error);
-        res.status(500).send('unable to update the entry.');
-    }
-};
+                    const student = await Students.findByPk(id);
+                    if (!student) {
+                        return res.status(404).send('Student not found');
+                    }
 
-const deleteEntry = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const deletedCount = await Student.destroy({
-            where: { id: id }
-        });
+                    if (name !== undefined) student.name = name;
+                    if (email !== undefined) student.email = email;
+                    if (departmentId !== undefined) student.departmentId = departmentId;
+                    await student.save();
 
-        if (deletedCount === 0) {
-            return res.status(404).send('Student not found');
-        }
+                    res.status(200).send('Student has been updated');
+                } catch (error) {
+                    console.log(error);
+                    res.status(500).send('unable to update the entry.');
+                }
+            };
+
+            const deleteEntry = async (req, res) => {
+                try {
+                    const { id } = req.params;
+                        const deletedCount = await Students.destroy({
+                            where: { id: id }
+                        });
+
+                        if(deletedCount === 0) {
+                            return res.status(404).send('Student not found');
+                }
 
         res.status(200).send(`Student with id ${id} is deleted`);
-    } catch (error) {
-        console.log(error);
-        res.status(500).send('unable to delete the entry.');
-    }
-};
+            } catch (error) {
+                console.log(error);
+                res.status(500).send('unable to delete the entry.');
+            }
+        };
 
-module.exports = {
-    addEntries,
-    getEntries,
-    getEntry,
-    updateEntry,
-    deleteEntry
-};
+        module.exports = {
+            addDepartment,
+            getDepartments,
+            addEntries,
+            getEntries,
+            getEntry,
+            updateEntry,
+            deleteEntry
+        };
