@@ -2,23 +2,23 @@ const express = require('express');
 const sequelize = require('./utils/db-connection');
 const busRouters = require('./routes/busRoutes');
 const userRouters = require('./routes/userRoutes');
+const bookingRouters = require('./routes/bookingRoutes');
 
-require('./models/users');
-require('./models/buses');
-require('./models/bookings');
-require('./models/payments');
+// Load models and associations
+require('./models');
 
 const app = express();
 app.use(express.json());
 
 app.use('/buses', busRouters);
 app.use('/users', userRouters);
+app.use('/bookings', bookingRouters);
 
 app.get('/', (req, res) => {
     res.send('Hello world');
 });
 
-sequelize.sync().then(() => {
+sequelize.sync({ alter: true }).then(() => {
     app.listen(3000, () => {
         console.log('Server is running on port 3000');
     });

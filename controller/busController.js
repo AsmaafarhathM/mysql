@@ -1,5 +1,5 @@
 const { Op } = require('sequelize');
-const Buses = require('../models/buses');
+const { Buses, Bookings, Users } = require('../models');
 
 const addBus = async (req, res) => {
     try {
@@ -40,7 +40,29 @@ const getAvailableBuses = async (req, res) => {
     }
 };
 
+const getBusBookings = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const bookings = await Bookings.findAll({
+            where: { busId: id },
+            attributes: ['id', 'seatNumber'],
+            include: [
+                {
+                    model: Users,
+                    as: 'user',
+                    attributes: ['name', 'email']
+                }
+            ]
+        });
+        res.status(200).json(bookings);
+    } catch (error) {
+        console.log(error);
+        res.status(500).send('Unable to fetch bus bookings');
+    }
+};
+
 module.exports = {
     addBus,
-    getAvailableBuses
+    getAvailableBuses,
+    getBusBookings
 };
